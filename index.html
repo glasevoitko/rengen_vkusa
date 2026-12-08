@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>РЕНТГЕН-ЗЕРКАЛО v4.7 — интерактивная витрина холдинга</title>
+<title>РЕНТГЕН-ЗЕРКАЛО v5.0 — анатомия и интерактивная витрина</title>
 <style>
 :root{--cyan:#7cecff;--bg:#030912;--panel:#0b1926;--muted:#88a7b9}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#102b3d,#030912 65%);color:#eafaff;font:15px/1.45 Arial,sans-serif}
@@ -11,7 +11,7 @@ header{padding:18px 24px;border-bottom:1px solid #1c485e;display:flex;justify-co
 main{max-width:1450px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px}
 .stage{position:relative;background:#01060b;border:1px solid #1c536c;border-radius:15px;overflow:hidden;aspect-ratio:16/9;min-height:0;height:auto;box-shadow:0 0 45px #00bce51c}
 #video{position:absolute;inset:0;width:100%;height:100%;min-height:0;object-fit:cover;display:block;transform:scaleX(-1);opacity:.43;filter:grayscale(1) contrast(1.28) brightness(.72);background:#020912}
-#threeLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#threeLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}#threeLayer canvas{display:block;width:100%;height:100%;touch-action:none}
 .placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#91b4c6;background:radial-gradient(ellipse,#0c2637,#02070d 68%)}
 .placeholder strong{display:block;color:#d5faff;font-size:23px;letter-spacing:.12em;margin-bottom:8px}
 .hud{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;color:#b5f5ff;font:11px monospace;letter-spacing:.1em;text-shadow:0 0 8px #00cfff;pointer-events:none}
@@ -26,7 +26,7 @@ button.active{border-color:var(--cyan);color:var(--cyan);box-shadow:inset 0 0 14
 .status{background:#06131e;padding:10px;border-radius:8px;color:#9ec9db;font-size:12px;min-height:42px}
 .stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #183448;color:#91adbf;font-size:12px}.stat b{color:#d4faff}
 .note{font-size:10px;color:#7895a8;line-height:1.5}
-.productPanel{border:1px solid #28617a;border-radius:11px;padding:12px;background:linear-gradient(145deg,#102b3d,#081521);display:flex;flex-direction:column;gap:9px}.productPanel h2{margin:0;color:#a9eefa}.productPanel select{width:100%;padding:10px;border-radius:8px;background:#061724;color:#eaffff;border:1px solid #28617a}.productPreview{display:flex;gap:10px;align-items:center;background:#071521;border-radius:8px;padding:9px;min-height:62px}.productSwatch{width:66px;height:76px;border-radius:7px;background:transparent;object-fit:contain;mix-blend-mode:normal;opacity:1;filter:saturate(1.18) contrast(1.08);flex:none}.heldPhoto{position:absolute;z-index:4;left:50%;top:50%;width:clamp(165px,20vw,255px);height:clamp(190px,25vw,290px);object-fit:contain;object-position:center;background:transparent;border:0;border-radius:0;mix-blend-mode:normal;opacity:1;filter:saturate(1.18) contrast(1.08) drop-shadow(0 10px 18px #0009);pointer-events:none;display:none;transform:translate(-50%,-62%);transform-origin:50% 65%}
+.productPanel{display:none;border:1px solid #28617a;border-radius:11px;padding:12px;background:linear-gradient(145deg,#102b3d,#081521);display:flex;flex-direction:column;gap:9px}.productPanel h2{margin:0;color:#a9eefa}.productPanel select{width:100%;padding:10px;border-radius:8px;background:#061724;color:#eaffff;border:1px solid #28617a}.productPreview{display:flex;gap:10px;align-items:center;background:#071521;border-radius:8px;padding:9px;min-height:62px}.productSwatch{width:66px;height:76px;border-radius:7px;background:transparent;object-fit:contain;mix-blend-mode:normal;opacity:1;filter:saturate(1.18) contrast(1.08);flex:none}.heldPhoto{position:absolute;z-index:4;left:50%;top:50%;width:clamp(165px,20vw,255px);height:clamp(190px,25vw,290px);object-fit:contain;object-position:center;background:transparent;border:0;border-radius:0;mix-blend-mode:normal;opacity:1;filter:saturate(1.18) contrast(1.08) drop-shadow(0 10px 18px #0009);pointer-events:none;display:none;transform:translate(-50%,-62%);transform-origin:50% 65%}
 /* Торговая витрина в панели управления — над анатомической детализацией */
 .productShelf{position:relative;z-index:6;width:100%;max-height:340px;padding:10px;border:1px solid #6f8990;border-radius:12px;background:linear-gradient(110deg,#182b34,#263d46 8%,#101e27 13%,#1b3039 88%,#0a151d);box-shadow:0 10px 24px #0008,inset 0 0 24px #8bd5e20c;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .productShelf:before,.productShelf:after{content:"";position:absolute;top:34px;bottom:10px;width:6px;border-radius:4px;background:linear-gradient(90deg,#526b72,#172a32,#71878b);box-shadow:0 0 5px #0008}
@@ -42,25 +42,18 @@ button.active{border-color:var(--cyan);color:var(--cyan);box-shadow:inset 0 0 14
 .shelfIcon{display:block;width:100%;height:46px;object-fit:contain;flex:none;background:transparent;opacity:1;mix-blend-mode:normal;filter:drop-shadow(0 3px 4px #0009)}
 .shelfLabel{display:block;width:100%;min-height:18px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .shelfHint{font-size:8px;color:#b5d5df;text-align:center;line-height:1.3}
-.returnShelf{position:absolute;z-index:5;left:50%;bottom:10px;transform:translateX(-50%);width:min(72%,650px);padding:7px 12px 10px;border:1px solid #718a91;border-radius:9px;background:linear-gradient(180deg,#263d46,#0b1922);box-shadow:0 8px 22px #000b,inset 0 1px 0 #d9f6ff22}
-.returnShelfTitle{text-align:center;color:#a8eefa;font-size:9px;letter-spacing:.14em;margin-bottom:5px}
-.returnShelfBody{min-height:54px;display:flex;align-items:center;justify-content:center;gap:12px}
-.returnShelfBody img{width:42px;height:48px;object-fit:contain;display:none;filter:drop-shadow(0 2px 3px #0008)}
-.returnShelfBody span{color:#c6dce5;font-size:10px;flex:1}
-.returnShelfBody button{width:auto;min-width:150px;padding:9px 12px;font-size:9px;background:linear-gradient(90deg,#087fa8,#17b9d0);border:0;color:#00151d}
 @media(max-width:920px){.productShelf{max-height:300px}.shelfGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:550px){.productShelf{max-height:270px}.shelfGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.returnShelf{width:94%;bottom:6px}.returnShelfBody{gap:6px}.returnShelfBody button{min-width:112px;padding:8px 6px;font-size:8px}}
+@media(max-width:550px){.productShelf{max-height:270px}.shelfGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .productPreview strong{display:block;font-size:12px;color:#eaffff}.productPreview small{display:block;font-size:10px;color:#8eafc0;margin-top:3px}.productActions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.productActions button{font-size:10px;padding:9px 5px}.aiHint{font-size:10px;color:#9cc5d5;line-height:1.4;background:#06131e;padding:9px;border-radius:8px}.productPanel .note{margin:0}.checks{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:11px;color:#b9d7e5}.checks label{display:flex;align-items:center;gap:5px}.checks input{accent-color:#65dff5}.range{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#a9c5d5}.range input{width:100%;accent-color:#6de7f7}
 footer{text-align:center;padding:0 20px 20px;color:#66869b;font-size:11px}
 @media(max-width:920px){main{grid-template-columns:1fr}.stage{aspect-ratio:16/9;min-height:0}}@media(max-width:550px){main{padding:11px}.stage{aspect-ratio:4/3;min-height:0}header{padding:15px}}
 </style>
 </head>
 <body>
-<header><div><div class="brand">РЕНТГЕН-ЗЕРКАЛО</div><div class="sub">ДИНАМИЧЕСКАЯ КОСТНАЯ СИСТЕМА</div></div><div class="sub">КОСТНАЯ СИСТЕМА + ИНТЕРАКТИВНАЯ ВИТРИНА · v4.7</div></header>
+<header><div><div class="brand">РЕНТГЕН-ЗЕРКАЛО</div><div class="sub">ДИНАМИЧЕСКАЯ КОСТНАЯ СИСТЕМА</div></div><div class="sub">АНАТОМИЯ + ИНТЕРАКТИВНАЯ ВИТРИНА · v5.0</div></header>
 <main>
 <section class="stage" id="stage">
- <video id="video" playsinline muted></video><div id="threeLayer"></div><img id="heldPhoto" class="heldPhoto" alt="Оригинальная упаковка выбранного продукта">
- <div class="returnShelf" id="returnShelf"><div class="returnShelfTitle">НИЖНЯЯ ПОЛКА · ВОЗВРАТ ТОВАРА</div><div class="returnShelfBody"><img id="returnShelfImage" alt=""><span id="returnShelfName">Здесь появится выбранный продукт</span><button type="button" id="putOnShelf">ПОСТАВИТЬ НА ПОЛКУ</button></div></div>
+ <video id="video" autoplay playsinline webkit-playsinline muted></video><div id="threeLayer"></div><img id="heldPhoto" class="heldPhoto" alt="Оригинальная упаковка выбранного продукта">
  <div class="placeholder" id="placeholder"><div><strong>РЕНТГЕН-ЗЕРКАЛО</strong>Встаньте на расстоянии 2–3 метров от камеры.<br>Покажите тело целиком — от головы до стоп.<br>Нажмите «Включить камеру».</div></div>
  <div class="hud"><span id="hudLeft">ОЖИДАНИЕ КАМЕРЫ</span><span>ДИНАМИЧЕСКАЯ КОСТНАЯ СИСТЕМА · НЕ МЕДИЦИНСКИЙ ПРИБОР</span></div><div class="scanline"></div>
 </section>
@@ -69,15 +62,7 @@ footer{text-align:center;padding:0 20px 20px;color:#66869b;font-size:11px}
  <button class="primary" id="start">▶ ВКЛЮЧИТЬ ВЕБ-КАМЕРУ</button>
  <button id="scan" disabled>НАЧАТЬ СКАНИРОВАНИЕ</button>
  <button id="calibrate" disabled>КАЛИБРОВАТЬ ПОЛОЖЕНИЕ</button>
- <div class="switches">
-  <button id="lookXray" class="active">РЕНТГЕН</button>
-  <button id="lookSolid">АНАТОМИЯ</button>
- </div>
- <h2>РЕЖИМ ОТОБРАЖЕНИЯ</h2>
- <div class="switches">
-  <button class="active" data-mode="skeleton">СКЕЛЕТ</button>
-  <button data-mode="points">КОНТРОЛЬНЫЕ ТОЧКИ</button>
- </div>
+  <h2>АНАТОМИЯ · ДИНАМИЧЕСКАЯ МОДЕЛЬ</h2>
  <aside class="productShelf" aria-label="Полка продукции"><h3>ТОРГОВАЯ ВИТРИНА · ВЫБЕРИТЕ ПРОДУКТ</h3><div class="shelfSlots" id="shelfSlots"></div><div class="shelfHint">Нажмите на упаковку, чтобы взять товар</div></aside>
  <h2>АНАТОМИЧЕСКАЯ ДЕТАЛИЗАЦИЯ</h2>
  <div class="checks">
@@ -101,9 +86,9 @@ footer{text-align:center;padding:0 20px 20px;color:#66869b;font-size:11px}
    <option value="cheese">Сыр · Дятловский / Щучинский</option>
    <option value="butter">Сливочное масло · молочные предприятия</option>
    <option value="sausage">Колбаса · мясокомбинаты холдинга</option>
-   <option value=>Мясные консервы · мясокомбинаты холдинга</option>
-   <option value=>Сок · соковое и консервное направление</option>
-   <option value=>Бутылочная продукция · винно-водочное направление</option>
+   <option value="canned2">Мясные консервы · мясокомбинаты холдинга</option>
+   
+   
    <option value="starch">Крахмал · крахмальное направление</option>
    <option value="flour">Мука · зерноперерабатывающее направление</option>
    <option value="bread">Хлеб · хлебопекарное направление</option>
@@ -112,29 +97,28 @@ footer{text-align:center;padding:0 20px 20px;color:#66869b;font-size:11px}
    <option value="drymilk">Сухое молоко · ОАО «Беллакт»</option>
    <option value="flour2">Лидская мука · ОАО «Лидахлебопродукт»</option>
    <option value="pate">Паштет · Гродненский мясокомбинат</option>
-   <option value=>Цыплёнок в собственном соку · «Гродфуд»</option>
+   <option value="canned2">Цыплёнок в собственном соку · «Гродфуд»</option>
   <option value="baton">Батон · ОАО «Гроднохлебпром»</option><option value="lavash">Лаваш «Городецкий» · ОАО «Гроднохлебпром»</option><option value="salami">Колбаса сырокопчёная · ОАО «Гродненский мясокомбинат»</option><option value="mortadella">Колбаса «Сандомирский» · ОАО «Слонимский мясокомбинат»</option><option value="nuggets">Наггетсы · ОАО «Слонимский мясокомбинат»</option><option value="roast">Буженина для запекания · Мясоперерабатывающее предприятие холдинга</option><option value="pelmeni">Пельмени «С лучиком» · ОАО «Слонимский мясокомбинат»</option><option value="shlyakhetskaya">Колбаса «Шляхецкая» · ОАО «Слонимский мясокомбинат»</option><option value="chebureki">Чебуреки · Мясоперерабатывающее предприятие холдинга</option><option value="canned2">Говядина тушёная · Мясоконсервное предприятие холдинга</option><option value="buckwheat">Каша гречневая с говядиной · ОАО «Слонимский мясокомбинат»</option><option value="kidsausage">Сосиски детские · Мясоперерабатывающее предприятие холдинга</option><option value="servdelat">Колбаса сервелат · Мясоперерабатывающее предприятие холдинга</option><option value="formula">Детская смесь BeLaKy Premium 3 · ОАО «Беллакт»</option><option value="greek">Йогурт «Грекой» с черникой · ОАО «Молочный Мир»</option><option value="krones">Сыр «Кронес» с мёдом и мятой · ОАО «Молочный Мир»</option><option value="fruitcup">Йогурт «Мудрое утро» · ОАО «Молочный Мир»</option><option value="lightcheese">Сыр лёгкий 20% · ОАО «Молочный Мир»</option><option value="butter2">Масло «Городень» 80% · ОАО «Молочный Мир»</option><option value="babyfood">Детское питание Belakt Immuno Active · ОАО «Беллакт»</option></select>
   <div class="productPreview"><img class="productSwatch" id="productSwatch" alt="Фото оригинальной упаковки"><div><strong id="productName">Молоко</strong><small id="productMaker">Пример продукции холдинга</small></div></div>
   <select id="handSelect" aria-label="Выбор руки"><option value="auto">Любая обнаруженная рука</option><option value="left">Первая обнаруженная кисть</option><option value="right">Вторая обнаруженная кисть</option></select>
   <div class="productActions"><button class="active" id="showProduct">ВЗЯТЬ В РУКУ</button><button id="hideProduct">УБРАТЬ</button></div>
-   <button id="returnToShelf">↩ ПОСТАВИТЬ НА ПОЛКУ</button>
   <button id="smartPick">✦ УМНЫЙ ПОДБОР</button>
   <div class="aiHint" id="aiHint">Помощник подскажет продукт и покажет его в руке. Сейчас работает демонстрационный локальный подбор без отправки данных в интернет.</div>
   <p class="note">Выберите товар и нажмите «Взять в руку». Для ряда товаров используются фотографии реальных упаковок; изображения непрозрачные, насыщенные и увеличенные, следуют за ладонью. Для позиций без найденной надёжной фотографии остаются демонстрационные макеты.</p>
  </section>
  <h2>СОСТОЯНИЕ СИСТЕМЫ</h2>
- <div class="status" id="modelStatus">Скелет тела без черепа. Рядом расположена интерактивная полка продукции: выберите товар и возьмите его в руку.</div>
+ <div class="status" id="modelStatus">Динамическая анатомическая модель. Выберите продукт и нажмите «Взять в руку».</div>
  <div class="status" id="status">Нажмите «ВКЛЮЧИТЬ ВЕБ-КАМЕРУ» и разрешите доступ в браузере.</div>
  <div class="stat"><span>Человек обнаружен</span><b id="detected">НЕТ</b></div>
  <div class="stat"><span>Контрольные точки</span><b id="points">0 / 33</b></div>
- <div class="stat"><span>Режим</span><b id="modeLabel">СКЕЛЕТ</b></div>
+ <div class="stat"><span>Режим</span><b id="modeLabel">АНАТОМИЯ</b></div>
  <div class="stat"><span>Калибровка</span><b id="calState">АВТО</b></div>
  <button id="snapshot" disabled>СОХРАНИТЬ СНИМОК</button>
  <button id="stop" disabled>■ ВЫКЛЮЧИТЬ ВЕБ-КАМЕРУ</button>
  <p class="note">Кости визуализируются объёмными анатомическими формами с расширенными суставными концами и суженным телом кости. Положение реконструируется по камере; это учебная визуализация, не медицинский прибор.</p>
 </aside>
 </main>
-<footer>Камера определяет положение тела и кистей. Выбранный продукт закрепляется на ладони в виде демонстрационного 3D-макета. Скелет — учебная визуализация, не медицинский прибор. Откройте страницу через localhost или HTTPS.</footer>
+<footer>Камера определяет положение тела и кистей. Выбранный продукт закрепляется рядом с ладонью. Скелет — учебная визуализация, не медицинский прибор. Откройте страницу через localhost или HTTPS.</footer>
 
 <script>
 (function(){
@@ -205,7 +189,7 @@ let stream=null, landmarker=null, handLandmarker=null, running=false, lastTime=-
 const scene=new THREE.Scene();
 const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);camera.position.z=10;
 const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(layer.clientWidth||800,layer.clientHeight||550);renderer.setClearColor(0x000000,0);layer.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(layer.clientWidth||800,layer.clientHeight||550);renderer.setClearColor(0x000000,0);layer.appendChild(renderer.domElement);
 scene.add(new THREE.AmbientLight(0xfff4df,1.25));
 const boneKey=new THREE.DirectionalLight(0xffffff,2.0);boneKey.position.set(-3,5,8);scene.add(boneKey);
 const boneFill=new THREE.DirectionalLight(0x8edfff,.65);boneFill.position.set(4,-2,5);scene.add(boneFill);
@@ -301,7 +285,7 @@ function makeWhiteBackgroundTransparent(src, done){
  }catch(e){done(src);}
  };img.onerror=()=>done(src);img.src=src;
 }
-function selectProduct(id){selectedProduct=id;document.querySelectorAll(".shelfItem").forEach(b=>b.classList.toggle("selected",b.dataset.product===id));const returnImg=$("returnShelfImage"),returnName=$("returnShelfName");if(returnImg&&returnName){returnImg.src=productArtwork(productCatalog[id]);returnImg.style.display="block";returnName.textContent=productCatalog[id].name;}const d=productCatalog[id];$("productName").textContent=d.name;$("productMaker").textContent=d.maker;const swatch=$("productSwatch");if(d.photo){swatch.style.display="block";swatch.onerror=()=>{swatch.onerror=null;swatch.src=productArtwork(d);};makeWhiteBackgroundTransparent(d.photo,u=>{if(selectedProduct===id)swatch.src=(u===d.photo?productArtwork(d):u);});}else{swatch.style.display="block";swatch.src=productArtwork(d);}if(productMesh)heldProduct.remove(productMesh);productMesh=makeProductMesh(id);heldProduct.add(productMesh);const photo=$("heldPhoto");photo.removeAttribute("src");if(d.photo)makeWhiteBackgroundTransparent(d.photo,u=>{if(selectedProduct===id)photo.src=(u===d.photo?productArtwork(d):u);});photo.style.display="none";$("aiHint").textContent=d.photo?`Выбран оригинальный товар «${d.name}» (${d.maker}). Фото упаковки будет показано увеличенным рядом с ладонью.`:`Для «${d.name}» пока нет подтверждённой фотографии фирменной упаковки; используется объёмный демонстрационный макет.`;}
+function selectProduct(id){if(!productCatalog[id])return;selectedProduct=id;document.querySelectorAll(".shelfItem").forEach(b=>b.classList.toggle("selected",b.dataset.product===id));const d=productCatalog[id];$("productName").textContent=d.name;$("productMaker").textContent=d.maker;const swatch=$("productSwatch");if(d.photo){swatch.style.display="block";swatch.onerror=()=>{swatch.onerror=null;swatch.src=productArtwork(d);};makeWhiteBackgroundTransparent(d.photo,u=>{if(selectedProduct===id)swatch.src=(u===d.photo?productArtwork(d):u);});}else{swatch.style.display="block";swatch.src=productArtwork(d);}if(productMesh)heldProduct.remove(productMesh);productMesh=makeProductMesh(id);heldProduct.add(productMesh);const photo=$("heldPhoto");photo.removeAttribute("src");if(d.photo)makeWhiteBackgroundTransparent(d.photo,u=>{if(selectedProduct===id)photo.src=(u===d.photo?productArtwork(d):u);});photo.style.display="none";$("aiHint").textContent=d.photo?`Выбран оригинальный товар «${d.name}» (${d.maker}). Фото упаковки будет показано увеличенным рядом с ладонью.`:`Для «${d.name}» пока нет подтверждённой фотографии фирменной упаковки; используется объёмный демонстрационный макет.`;}
 function productArtwork(data){
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
  const title=esc(data.label||data.name.toUpperCase()),kind=data.kind,accent=data.accent||"#287a91",base=data.color||"#f1eadb";
@@ -363,11 +347,11 @@ function buildProductShelf(){
   section.append(heading,grid);host.append(section);
  });
 }
-function setProductVisible(v){showHeldProduct=v;const put=$("putOnShelf");if(put)put.textContent=v?"ПОСТАВИТЬ НА ПОЛКУ":"ВЫБРАТЬ ДРУГОЙ ТОВАР";heldProduct.visible=v&&!productCatalog[selectedProduct].photo;const photo=$("heldPhoto");if(!v)photo.style.display="none";if(v){$("aiHint").textContent=productCatalog[selectedProduct].photo?"Оригинальная упаковка увеличена для наглядности. Покажите ладонь в камеру — изображение будет закреплено рядом с ней.":"Демонстрационный макет включён. Покажите ладонь в камеру — упаковка будет следовать за ней.";}else{$("aiHint").textContent="Продукт убран. Выберите другой товар или включите показ в руке.";}}
+function setProductVisible(v){showHeldProduct=v;heldProduct.visible=!!v&&!productCatalog[selectedProduct]?.photo;const photo=$("heldPhoto");if(!v)photo.style.display="none";if(v){$("aiHint").textContent=productCatalog[selectedProduct]?.photo?"Оригинальная упаковка будет закреплена рядом с распознанной ладонью.":"Демонстрационный макет будет следовать за распознанной ладонью.";}else{$("aiHint").textContent="Продукт убран. Выберите товар и нажмите «Взять в руку».";}}
 
 const muscleMat=new THREE.MeshBasicMaterial({color:0xb94755,transparent:true,opacity:.42,depthWrite:false});
 const brainMat=new THREE.MeshBasicMaterial({color:0xe99b91,transparent:true,opacity:.58,depthWrite:false});
-let viewStyle="xray", showSkull=false, showBrain=false, showRibs=true, showOrgans=false, showMuscles=false, showHands=true, showLabels=false;
+let viewStyle="solid", showSkull=false, showBrain=false, showRibs=true, showOrgans=false, showMuscles=false, showHands=true, showLabels=false;
 const sphereGeo=new THREE.SphereGeometry(1,16,12), cylGeo=new THREE.CylinderGeometry(1,1,1,12,1);
 function clearGroup(g){while(g.children.length){const o=g.children[0];g.remove(o);if(o.geometry!==sphereGeo&&o.geometry!==cylGeo)o.geometry?.dispose();}}
 function vec(l){
@@ -635,7 +619,7 @@ function updatePose(l){
  }
 }
 function resize(){const w=layer.clientWidth,h=layer.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);const aspect=w/h;camera.left=-aspect;camera.right=aspect;camera.top=1;camera.bottom=-1;camera.updateProjectionMatrix();}
-new ResizeObserver(resize).observe(stage);
+if("ResizeObserver" in window)new ResizeObserver(resize).observe(stage);
 window.addEventListener("resize",resize);
 video.addEventListener("loadedmetadata",resize);
 resize();
@@ -677,6 +661,24 @@ function drawTrackedHands(results){
   }else{heldProduct.visible=false;$("heldPhoto").style.display="none";}
  }else{heldProduct.visible=false;$("heldPhoto").style.display="none";}
 }
+function followWristFromPose(l){
+ if(!showHeldProduct||!l)return;
+ const candidates=[l[15],l[16]].filter(p=>p&&(p.visibility??1)>.25);
+ if(!candidates.length){heldProduct.visible=false;$("heldPhoto").style.display="none";return;}
+ const point=candidates.sort((a,b)=>(b.visibility??1)-(a.visibility??1))[0];
+ const wrist=vec(point),photo=$("heldPhoto");
+ if(productCatalog[selectedProduct]?.photo){
+  heldProduct.visible=false;
+  const viewW=stage.clientWidth||1,viewH=stage.clientHeight||1,aspect=viewW/viewH;
+  photo.style.left=(((wrist.x/aspect+1)/2)*viewW)+"px";
+  photo.style.top=(((1-wrist.y)/2)*viewH)+"px";
+  photo.style.transform="translate(-50%,-55%)";photo.style.display="block";
+ }else{
+  photo.style.display="none";heldProduct.position.set(wrist.x,wrist.y,.24);
+  heldProduct.rotation.set(0,0,0);heldProduct.scale.setScalar(1.55);heldProduct.visible=true;
+ }
+}
+
 let calibrationSamples=[];
 let detailedHandsThisFrame=false;
 let smoothedPose=[];
@@ -703,20 +705,27 @@ function smoothPose(raw){
  });
  return smoothedPose;
 }
+let lastInferenceAt=0;
 function tick(){
  if(!running)return;
- if(video.currentTime!==lastTime&&landmarker){
-  lastTime=video.currentTime;
-  const now=performance.now();
-  const res=landmarker.detectForVideo(video,now),l=smoothPose(res.landmarks?.[0]);
+ const now=performance.now();
+ const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+ const inferenceInterval=mobile?75:33;
+ if(video.readyState>=2&&video.currentTime!==lastTime&&landmarker&&now-lastInferenceAt>=inferenceInterval){
+  lastTime=video.currentTime;lastInferenceAt=now;
+  let res=null,handRes=null;
+  try{res=landmarker.detectForVideo(video,now);if(handLandmarker)handRes=handLandmarker.detectForVideo(video,now);}
+  catch(inferenceError){console.warn("Frame inference error:",inferenceError);$("status").textContent="Восстанавливаем распознавание…";raf=requestAnimationFrame(tick);return;}
+  const l=smoothPose(res?.landmarks?.[0]);
   if(calibrationActive)captureCalibration(l);
-  const handRes=handLandmarker?handLandmarker.detectForVideo(video,now):null;
   if(l){
    // Детальные кисти включаем только когда распознаны обе руки; иначе показываем
    // ровно по пять пальцев в резервной модели для обеих сторон.
    detailedHandsThisFrame=!!(showHands&&handRes?.landmarks?.length>=1);
    updatePose(l);
     if(detailedHandsThisFrame)drawTrackedHands(handRes);
+    else if(showHeldProduct)followWristFromPose(l);
+    else{heldProduct.visible=false;$("heldPhoto").style.display="none";}
    $("detected").textContent="ДА";
    const visibleCount=l.filter(x=>(x.visibility??1)>.35).length;
    $("points").textContent=`${visibleCount} / 33`;
@@ -733,70 +742,106 @@ function tick(){
  raf=requestAnimationFrame(tick);
 }
 async function start(){
+ if(running)return;
  try{
   if(!navigator.mediaDevices?.getUserMedia){
-   throw new Error("Браузер не поддерживает доступ к камере. Откройте страницу через localhost или HTTPS.");
+   throw new Error("Камера недоступна в этом адресе. Используйте HTTPS или localhost на том же устройстве.");
   }
   $("status").textContent="Запрашиваем разрешение на камеру…";
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},
-   audio:false
-  });
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const constraints=[
+   {video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:540},frameRate:{ideal:24,max:30}},audio:false},
+   {video:{facingMode:"user"},audio:false},
+   {video:true,audio:false}
+  ];
+  let cameraError=null;
+  for(const c of constraints){
+   try{stream=await navigator.mediaDevices.getUserMedia(c);break;}
+   catch(err){cameraError=err;}
+  }
+  if(!stream)throw cameraError||new Error("Не удалось получить видеопоток камеры.");
   video.srcObject=stream;
+  video.muted=true;video.playsInline=true;
+  await new Promise((resolve,reject)=>{
+   if(video.readyState>=2&&video.videoWidth){resolve();return;}
+   const timer=setTimeout(()=>reject(new Error("Камера не передала видеокадр. Проверьте разрешение браузера.")),10000);
+   video.addEventListener("loadeddata",()=>{clearTimeout(timer);resolve();},{once:true});
+   video.addEventListener("error",()=>{clearTimeout(timer);reject(new Error("Ошибка воспроизведения видеопотока."));},{once:true});
+  });
   await video.play();
-  video.style.filter=viewStyle==="xray"?"grayscale(1) contrast(1.28) brightness("+Number($("brightness").value)/100+")":"none";
+  video.style.filter="none";
   video.style.opacity=Number($("personOpacity").value)/100;
   $("placeholder").style.display="none";
-  $("start").disabled=true;
-  $("stop").disabled=false;
-  $("status").textContent="КАМЕРА ВКЛЮЧЕНА. Загружаем распознавание тела…";
-  $("hudLeft").textContent="КАМЕРА АКТИВНА · ЗАГРУЗКА ОТСЛЕЖИВАНИЯ";
-  // Camera preview remains active even if the optional tracking models fail to load.
+  $("start").disabled=true;$("stop").disabled=false;
+  resize();
+  $("status").textContent="Камера включена. Загружаем модель анатомии…";
+  $("hudLeft").textContent="КАМЕРА АКТИВНА · ЗАГРУЗКА МОДЕЛИ";
+
+  // Use CPU on phones for maximum compatibility. On desktop try GPU first,
+  // then fall back to the lightweight CPU model if WebGL delegate is unavailable.
+  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const poseConfigs=mobile?[
+   {modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"CPU"},
+   {modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",delegate:"CPU"}
+  ]:[
+   {modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",delegate:"GPU"},
+   {modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"CPU"},
+   {modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",delegate:"CPU"}
+  ];
+  let poseError=null;
+  for(const baseOptions of poseConfigs){
+   try{
+    landmarker=await PoseLandmarker.createFromOptions(vision,{
+     baseOptions,runningMode:"VIDEO",numPoses:1,
+     minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45
+    });
+    break;
+   }catch(err){poseError=err;console.warn("Pose model delegate failed:",baseOptions.delegate,err);}
+  }
+  if(!landmarker)throw new Error("Не удалось загрузить модель распознавания тела. Проверьте интернет и доступ к Google MediaPipe. "+(poseError?.message||""));
+
+  // Hand tracking is optional: the pose model still drives the skeleton if hands fail.
+  handLandmarker=null;
   try{
-   const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-   landmarker=await PoseLandmarker.createFromOptions(vision,{
-    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",delegate:"GPU"},
-    runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5
+   handLandmarker=await HandLandmarker.createFromOptions(vision,{
+    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:mobile?"CPU":"GPU"},
+    runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4
    });
+  }catch(handGpuError){
+   console.warn("Hand GPU delegate failed; retry CPU",handGpuError);
    try{
     handLandmarker=await HandLandmarker.createFromOptions(vision,{
-     baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},
-     runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.45
+     baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"CPU"},
+     runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4
     });
-   }catch(handError){console.warn("Hand tracking unavailable:",handError);handLandmarker=null;}
-   running=true;
-   $("scan").disabled=false;
-   $("snapshot").disabled=false;
-   $("calibrate").disabled=false;
-   $("status").textContent="Камера активна. Распознавание тела готово. Покажите себя целиком.";
-   $("hudLeft").textContent="ОТСЛЕЖИВАНИЕ ТЕЛА И КИСТЕЙ";
-   tick();
-  }catch(modelError){
-   console.error("Pose model failed; camera preview stays active:",modelError);
-   $("status").textContent="КАМЕРА РАБОТАЕТ, но модель распознавания не загрузилась. Проверьте интернет и обновите страницу.";
-   $("hudLeft").textContent="КАМЕРА АКТИВНА · НЕТ ОТСЛЕЖИВАНИЯ";
+   }catch(handCpuError){console.warn("Hand tracking unavailable; using wrist fallback",handCpuError);}
   }
+  running=true;lastTime=-1;smoothedPose=[];
+  $("scan").disabled=false;$("snapshot").disabled=false;$("calibrate").disabled=false;
+  $("status").textContent=handLandmarker?"Анатомия и кисти готовы. Покажите тело целиком.":"Анатомия готова. Отслеживание пальцев недоступно — товар будет привязываться к запястью.";
+  $("hudLeft").textContent="АНАТОМИЯ · ОТСЛЕЖИВАНИЕ АКТИВНО";
+  tick();
  }catch(e){
-  console.error(e);
-  $("status").textContent="Не удалось включить камеру: "+(e.message||e);
+  console.error("Camera/anatomy startup failed:",e);
+  running=false;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video.srcObject=null;
+  $("status").textContent="Ошибка запуска: "+(e.message||e);
+  $("hudLeft").textContent="ОШИБКА ЗАПУСКА";
   $("placeholder").style.display="grid";
-  $("start").disabled=false;
-  $("stop").disabled=true;
+  $("start").disabled=false;$("stop").disabled=true;
  }
 }
-function stop(){running=false;heldProduct.visible=false;$("heldPhoto").style.display="none";calibrationActive=false;calibrationSamples=[];lastHands=[];cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;Object.values(groups).forEach(clearGroup);render();$("placeholder").style.display="grid";$("start").disabled=false;$("stop").disabled=true;$("scan").disabled=true;$("snapshot").disabled=true;$("calibrate").disabled=true;$("detected").textContent="НЕТ";$("points").textContent="0 / 33";$("status").textContent="Камера остановлена.";$("hudLeft").textContent="ОЖИДАНИЕ КАМЕРЫ";}
+function stop(){running=false;heldProduct.visible=false;$("heldPhoto").style.display="none";landmarker?.close?.();handLandmarker?.close?.();landmarker=null;handLandmarker=null;calibrationActive=false;calibrationSamples=[];lastHands=[];cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;Object.values(groups).forEach(clearGroup);render();$("placeholder").style.display="grid";$("start").disabled=false;$("stop").disabled=true;$("scan").disabled=true;$("snapshot").disabled=true;$("calibrate").disabled=true;$("detected").textContent="НЕТ";$("points").textContent="0 / 33";$("status").textContent="Камера остановлена.";$("hudLeft").textContent="ОЖИДАНИЕ КАМЕРЫ";}
 $("productSelect").addEventListener("change",e=>selectProduct(e.target.value));
 $("handSelect").addEventListener("change",e=>{selectedHand=e.target.value;});
 $("showProduct").onclick=()=>setProductVisible(true);
-$("returnToShelf").onclick=()=>setProductVisible(false);
-$("putOnShelf").onclick=()=>{setProductVisible(false);$("aiHint").textContent="Товар возвращён на нижнюю полку. Теперь выберите следующую упаковку на верхней витрине.";};
 $("hideProduct").onclick=()=>setProductVisible(false);
 $("smartPick").onclick=()=>{const options=["milk","cheese","sausage","bread","biolakt","yogurt","drymilk","flour2","pate"];const id=options[Math.floor(Math.random()*options.length)];$("productSelect").value=id;selectProduct(id);setProductVisible(true);$("aiHint").textContent=`✦ Умный подбор предложил «${productCatalog[id].name}» из ассортимента холдинга. Это локальная демонстрационная рекомендация; персональные данные никуда не отправляются.`;};
 buildProductShelf();selectProduct("milk");
 applyLayerVisibility();window.__XR_START=start;$("stop").onclick=stop;
-$("lookXray").onclick=()=>{viewStyle="xray";$("lookXray").classList.add("active");$("lookSolid").classList.remove("active");video.style.filter="grayscale(1) contrast(1.28) brightness("+Number($("brightness").value)/100+")";video.style.opacity=Number($("personOpacity").value)/100;};
-$("lookSolid").onclick=()=>{viewStyle="solid";$("lookSolid").classList.add("active");$("lookXray").classList.remove("active");video.style.filter="none";video.style.opacity=Number($("personOpacity").value)/100;};
-$("brightness").oninput=()=>{video.style.filter=viewStyle==="xray"?"grayscale(1) contrast(1.28) brightness("+Number($("brightness").value)/100+")":"brightness("+Number($("brightness").value)/100+")";};
+video.style.filter="none";
+$("brightness").oninput=()=>{video.style.filter="brightness("+Number($("brightness").value)/100+")";};
 $("personOpacity").oninput=()=>video.style.opacity=Number($("personOpacity").value)/100;
 ["modelScale","offsetX","offsetY"].forEach(id=>$(id).oninput=()=>{});
 $("resetFit").onclick=()=>{["modelScale","offsetX","offsetY"].forEach((id,i)=>$(id).value=[100,0,0][i]);render();};
@@ -805,7 +850,7 @@ $("showHands").onchange=e=>{showHands=e.target.checked;};
 
 $("calibrate").onclick=()=>{calibrationSamples=[];calibrationActive=true;$("calState").textContent="СБОР ДАННЫХ";$("status").textContent="Встаньте прямо, полностью покажите плечи и таз, не двигайтесь 2–3 секунды.";};
 $("scan").onclick=()=>{scanning=!scanning;stage.classList.toggle("scanning",scanning);$("scan").textContent=scanning?"ОСТАНОВИТЬ СКАНИРОВАНИЕ":"ЗАПУСТИТЬ СКАНИРОВАНИЕ";$("status").textContent=scanning?"Выполняется визуальная имитация сканирования.":"Сканирование остановлено.";};
-document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));$("modeLabel").textContent=b.textContent;applyLayerVisibility();render();});
+$("modeLabel").textContent="АНАТОМИЯ";
 $("snapshot").onclick=()=>{renderer.render(scene,camera);const out=document.createElement("canvas");out.width=video.videoWidth;out.height=video.videoHeight;const c=out.getContext("2d");c.save();c.translate(out.width,0);c.scale(-1,1);c.drawImage(video,0,0,out.width,out.height);c.restore();const a=document.createElement("a");a.download="rentgen-zerkalo-v1-0-2.png";a.href=out.toDataURL("image/png");a.click();};
 </script>
 </body></html>
